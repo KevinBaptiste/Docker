@@ -1,0 +1,49 @@
+services:
+  whisper:
+    image: openeuler/whisper:latest
+    container_name: whisper
+    restart: unless-stopped
+
+    environment:
+      - ASR_MODEL=small        # Modèles dispos : tiny, base, small, medium, large-v3
+      - ASR_ENGINE=faster_whisper  # Plus rapide sur CPU via CTranslate2
+      - ASR_QUANTIZATION=int8  # Réduit la RAM et accélère l'inférence sur CPU
+
+    volumes:
+      - ./input:/tmp/input
+      - ./output:/tmp/output
+
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 6G
+
+    ports:
+      - "9000:9000"         # Interface web + API REST
+
+  # --- Interface web optionnelle (Whishper UI) ---
+  whishper:
+    image: pluja/whishper:latest
+    container_name: whishper-ui
+    restart: unless-stopped
+    depends_on:
+      - whisper
+
+    ports:
+      - "8082:8082"         # Interface web accessible sur http://IP_SERVEUR:8082
+
+    environment:
+      - WHISPER_ENDPOINT=http://whisper:9000
+
+    volumes:
+      - ./uploads:/app/uploads
+      - ./output:/app/output
+
+#    networks:
+#      - subnet1
+
+#networks:
+#  subnet1:
+#    name: subnet1
+#    driver: bridge

@@ -1,0 +1,54 @@
+services:
+  ssh-honeypot:
+    build: .
+    container_name: honeypot-ssh
+    hostname: ${HONEYPOT_HOSTNAME:-ubuntu-server}
+    environment:
+      - HONEYPOT_PASSWORD_AUTH=${HONEYPOT_PASSWORD_AUTH:-yes}
+      - HONEYPOT_PUBKEY_AUTH=${HONEYPOT_PUBKEY_AUTH:-yes}
+      - HONEYPOT_PERMIT_ROOT_LOGIN=${HONEYPOT_PERMIT_ROOT_LOGIN:-yes}
+      - HONEYPOT_ROOT_PASSWORD=${HONEYPOT_ROOT_PASSWORD:-}
+      - HONEYPOT_USERS=${HONEYPOT_USERS}
+      - HONEYPOT_AUTO_GENERATE_KEYS=${HONEYPOT_AUTO_GENERATE_KEYS:-no}
+    ports:
+      - "2222:22"
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+
+# Limiter les capabilities pour réduire les risques
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - SETUID
+      - SETGID
+      - CHOWN
+      - FOWNER
+      - SYS_CHROOT
+      - MKNOD
+      - DAC_OVERRIDE
+      - SYS_PTRACE
+      - AUDIT_WRITE
+      - KILL
+    tmpfs:
+      - /tmp:mode=1777
+      - /run:mode=755
+      - /var/lock:mode=755
+      - /var/log:mode=755
+      - /home:mode=755
+    volumes:
+      - ./logs:/var/log/honeypot
+      - ./ssh_host_keys:/etc/ssh-keys
+      - ./keys:/etc/ssh-keys/user_keys
+      - ./public_keys:/etc/ssh-keys/public_keys:ro
+    networks:
+      - honeypot_net
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+networks:
+  honeypot_net:
+    driver: bridge
